@@ -8,13 +8,11 @@ import lombok.Setter;
 @Entity
 @Table(name = "roles",
         uniqueConstraints = @UniqueConstraint(columnNames = {"actor_id", "movie_id", "role"}))
-@Getter
-@Setter
-@NoArgsConstructor
+@Getter @Setter @NoArgsConstructor
 public class Role {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Integer id;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "actor_id")
@@ -25,5 +23,5 @@ public class Role {
     private Movie movie;
 
     @Column(name = "role", nullable = false)
-    private String role;
+    private String characterName;
 }

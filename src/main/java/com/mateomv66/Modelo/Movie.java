@@ -30,7 +30,7 @@ public class Movie {
     private Integer year;
 
     @Column(name = "rating")
-    private float rating;
+    private Float rating;
 
     @Column(name = "poster_url", length = 500)
     private String poster_url;

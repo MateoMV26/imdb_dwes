@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: cabeza(${movie.name})}">
+    <meta charset="UTF-8">
+    <title>Título · imdb_dwes</title>
+</head>
+<body>
+<header th:replace="~{fragmentos :: cabecera}">Menú</header>
+<main>
+    <div class="ficha">
+        <img th:if="${movie.posterUrl != null}" th:src="${movie.posterUrl}"
+             th:alt="|Póster de ${movie.name}|" alt="Póster">
+        <div>
+            <h1 th:text="${movie.name}">Matrix, The</h1>
+            <p><span th:text="${movie.year}">1999</span> ·
+                Nota: <span th:if="${movie.rating != null}" th:text="${movie.rating}">8.5</span>
+                <span th:if="${movie.rating == null}">Sin nota</span></p>
+            <p>Géneros:
+                <span th:each="genre, estado : ${movie.genres}"
+                      th:text="${genre} + (${estado.last} ? '' : ', ')">Action, </span>
+            </p>
+            <p>Dirigida por:
+                <th:block th:each="director, estado : ${movie.directors}">
+                    <a th:href="@{/directors/{id}(id=${director.id})}" th:text="${director.fullName}">Director</a><th:block th:unless="${estado.last}">, </th:block>
+                </th:block>
+            </p>
+        </div>
+    </div>
+
+    <h2>Reparto</h2>
+    <p th:if="${movie.cast.isEmpty()}" class="nota">Esta película no tiene reparto registrado.</p>
+    <table th:unless="${movie.cast.isEmpty()}">
+        <thead>
+        <tr><th>Actor</th><th>Personaje</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="miembro : ${movie.cast}">
+            <td><a th:href="@{/actors/{id}(id=${miembro.actorId})}" th:text="${miembro.actorName}">Keanu Reeves</a></td>
+            <td th:text="${miembro.characterName}">Neo</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <h2>Comentarios</h2>
+    <p th:if="${movie.comments.isEmpty()}" class="nota">Todavía no hay comentarios.</p>
+    <div th:each="comment : ${movie.comments}" class="comentario">
+        <p th:text="${comment.text}">Texto del comentario</p>
+        <p class="nota">
+            <span th:text="${comment.author}">ana</span> ·
+            <span th:text="${#temporals.format(comment.createdAt, 'dd/MM/yyyy HH:mm')}">02/11/2026 10:00</span>
+            <span th:if="${comment.edited}">(editado)</span>
+        </p>
+    </div>
+</main>
+<footer th:replace="~{fragmentos :: pie}">Pie</footer>
+</body>
+</html>

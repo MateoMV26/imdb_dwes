@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: cabeza(${actor.fullName})}">
+    <meta charset="UTF-8">
+    <title>Título · imdb_dwes</title>
+</head>
+<body>
+<header th:replace="~{fragmentos :: cabecera}">Menú</header>
+<main>
+    <h1 th:text="${actor.fullName}">Kevin Bacon</h1>
+    <p th:if="${actor.filmography.isEmpty()}" class="nota">Este actor no tiene películas registradas.</p>
+    <table th:unless="${actor.filmography.isEmpty()}">
+        <thead>
+        <tr><th>Año</th><th>Película</th><th>Personaje</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="rol : ${actor.filmography}">
+            <td th:text="${rol.year}">1978</td>
+            <td><a th:href="@{/movies/{id}(id=${rol.movieId})}" th:text="${rol.movieName}">Animal House</a></td>
+            <td th:text="${rol.characterName}">Chip Diller</td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+<footer th:replace="~{fragmentos :: pie}">Pie</footer>
+</body>
+</html>

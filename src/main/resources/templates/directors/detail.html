@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: cabeza(${director.fullName})}">
+    <meta charset="UTF-8">
+    <title>Título · imdb_dwes</title>
+</head>
+<body>
+<header th:replace="~{fragmentos :: cabecera}">Menú</header>
+<main>
+    <h1 th:text="${director.fullName}">Quentin Tarantino</h1>
+    <p th:if="${director.movies.isEmpty()}" class="nota">Este director no tiene películas registradas.</p>
+    <table th:unless="${director.movies.isEmpty()}">
+        <thead>
+        <tr><th>Año</th><th>Película</th><th>Nota</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="movie : ${director.movies}">
+            <td th:text="${movie.year}">1992</td>
+            <td><a th:href="@{/movies/{id}(id=${movie.id})}" th:text="${movie.name}">Reservoir Dogs</a></td>
+            <td>
+                <span th:if="${movie.rating != null}" th:text="${movie.rating}">8.3</span>
+                <span th:if="${movie.rating == null}">Sin nota</span>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+<footer th:replace="~{fragmentos :: pie}">Pie</footer>
+</body>
+</html>

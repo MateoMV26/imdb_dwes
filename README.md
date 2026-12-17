@@ -1,10 +1,8 @@
-# README
-
 # imdb_dwes
 
 Aplicación Spring Boot sobre la base de datos `imdb_dwes` (películas, actores, directores, géneros, usuarios, comentarios y listas). Proyecto del módulo Desarrollo Web en Entorno Servidor (2.º DAW, curso 2026-27).
 
-Estado actual: **Entrega 1 (UT2)**. El modelo de clases está mapeado con JPA y una clase de consola lanza diez comprobaciones sobre él.
+Estado actual: **Entrega 2 (UT3 y UT4)**, etiqueta `entrega-ut3`. Páginas públicas de consulta (solo GET) con servicios, controladores y vistas Thymeleaf, sobre el modelo común.
 
 ## Modelo de clases
 
@@ -80,126 +78,89 @@ classDiagram
     MovieList "*" --> "*" Movie : contiene
 ```
 
+## Arquitectura
+
+Paquete base `com.mateomv66.imdb`: `model` (entidades y enums), `repository`, `dto` (records), `service` (interfaces, implementaciones y `NoEncontradoException`) y `controller` (controladores y `ManejadorErrores`).
+
+Navegador → controlador → servicio → repositorio → MariaDB. El controlador solo conoce servicios; el servicio lee las entidades dentro de `@Transactional(readOnly = true)` y devuelve DTO; la plantilla solo ve DTO.
+
 ## Cómo arrancar
 
 ### Requisitos
 
 - Java 21 o superior.
-- XAMPP con MariaDB (10.3 o superior) y phpMyAdmin.
-- IntelliJ IDEA (o cualquier terminal: el proyecto incluye el wrapper de Maven, `mvnw`).
+- XAMPP con MariaDB y phpMyAdmin.
+- IntelliJ IDEA (o terminal con el wrapper `mvnw`).
 
 ### Pasos
 
-1. **Arranca MariaDB** desde el panel de control de XAMPP (botón *Start* de MySQL). Debe escuchar en el puerto 3306.
-2. **Crea la base de datos.** En phpMyAdmin (`http://localhost/phpmyadmin`), pestaña **Importar**, selecciona el fichero `imdb_dwes_entidades.sql` y pulsa *Importar*. El script borra la base de datos `imdb_dwes` si existe y la crea de nuevo con las tablas `actors`, `directors`, `genres` y `movies`. Se puede volver a ejecutar siempre que se quiera empezar de cero.
-3. **No ejecutes `imdb_dwes_relaciones.sql`.** Ya está en `src/main/resources/` y lo ejecuta Spring al arrancar.
-4. **Revisa `src/main/resources/application.properties`.** Con una instalación estándar de XAMPP no hay que cambiar nada. Si tu MariaDB tiene otro usuario, contraseña o puerto, modifica estas líneas:
-    
-    ```
-    spring.datasource.url=jdbc:mariadb://localhost:3306/imdb_dwes
-    spring.datasource.username=root
-    spring.datasource.password=
-    ```
-    
-    Las demás propiedades hacen que Hibernate cree las tablas que faltan (`ddl-auto=update`) y que, después, Spring cargue las relaciones (`spring.sql.init.*` y `defer-datasource-initialization=true`).
-    
-5. **Ejecuta la aplicación:** en IntelliJ, el triángulo verde de `ImdbDwesApplication`, o desde la raíz del proyecto:
-    
-    ```bash
-    ./mvnw spring-boot:run        # en Windows: mvnw.cmd spring-boot:run
-    ```
-    
+1. Arranca MariaDB desde XAMPP (puerto 3306).
+2. En phpMyAdmin, **Importar** `imdb_dwes_entidades.sql` (borra y crea de nuevo la base de datos `imdb_dwes`).
+3. Arranca la aplicación **una vez** (`ImdbDwesApplication`). Hibernate crea `users`, `comments`, `movie_lists` y `movie_lists_movies`, y Spring carga `imdb_dwes_relaciones.sql` (está en `src/main/resources`, no se toca).
+4. **Después** del primer arranque, importa `imdb_dwes_pruebas.sql` en phpMyAdmin (usuarios, comentarios y listas de prueba). No está en `resources`. Se puede repetir sin duplicar datos (usa `INSERT IGNORE`).
+5. Abre `http://localhost:8080/`.
 
-### Qué debe verse al arrancar
-
-- No hay errores y la aplicación termina sola (no hay servidor web).
-- En la consola aparecen las diez comprobaciones, cada una con un título como `== 3 · Filmografía de Kevin Bacon ==`.
-- En phpMyAdmin, la base de datos `imdb_dwes` tiene ahora también las tablas `movies_directors`, `movies_genres`, `roles`, `users`, `comments`, `movie_lists` y `movie_lists_movies`.
+Si tu MariaDB tiene otro usuario, contraseña o puerto, cambia las tres primeras líneas de `application.properties`.
 
 ## Qué hace
 
 ### Entrega 1 · Modelo de clases con JPA
 
-- Una entidad JPA por cada clase del modelo (paquete `Modelo`), con sus relaciones mapeadas y las restricciones del modelo (valores únicos, longitudes y campos obligatorios).
-- Un repositorio de Spring Data JPA por entidad (paquete `Repositorio`), con las consultas como métodos del repositorio (derivadas por el nombre del método o con `@Query`).
-- `ComprobacionConsola` (paquete `App`), que se ejecuta sola al arrancar y lanza diez comprobaciones sobre el modelo.
+Ocho entidades y dos enums mapeados con JPA (ver diagrama). En la Entrega 2 se sustituyen por el modelo común, sin cambiar el mapeo, y se retira la clase de consola.
 
-Las diez comprobaciones y su resultado esperado:
+### Entrega 2 · UT3 y UT4
 
-| N.º | Comprobación | Resultado esperado |
-| --- | --- | --- |
-| 1 | Ficha de la película 207992 | *Matrix, The*, 1999, 8.5; Action, Sci-Fi y Thriller; Andy Wachowski y Larry Wachowski |
-| 2 | Reparto de esa película, ordenado por apellido | 36 papeles (Keanu Reeves como Neo, etc.) |
-| 3 | Filmografía de Kevin Bacon, ordenada por año | 9 películas, de *Animal House* (1978) a *Mystic River* (2003) |
-| 4 | Películas de Quentin Tarantino, ordenadas por año | 4 películas, de *Reservoir Dogs* (1992) a *Kill Bill: Vol. 2* (2004) |
-| 5 | Películas de Sci-Fi, de mayor a menor nota | 6 películas, de *Star Wars* (8.8) a *Hollow Man* (5.3) |
-| 6 | Las 10 películas con mejor nota (desempate por título) | De *Godfather, The* (9.0) a *Garden State* (8.3) |
-| 7 | Películas sin nota | *Batman Begins* y *Pirates of the Caribbean* |
-| 8 | Películas con «the» en el título | 6 películas |
-| 9 | Crear, si no existen, el usuario `prueba`, su comentario y su lista «Ciencia ficción» | La lista tiene 6 películas y la película 207992 tiene 1 comentario; al volver a arrancar no se crea nada |
-| 10 | Crear una película de prueba con su director, género, papel, comentario y lista; después, borrarla | Antes: 10 películas de Kevin Bacon y 7 en la lista. Después: 9 y 6, sin papel ni comentario de prueba |
+| Ruta | Vista | Qué muestra |
+|---|---|---|
+| `GET /` (y `/index`) | `index` | Las 10 películas mejor valoradas (nota descendente, desempate por título); sin nota excluidas |
+| `GET /movies/{id}` | `movies/detail` | Ficha: año, nota (o «Sin nota»), póster, géneros, directores, reparto por apellido y comentarios del más reciente al más antiguo |
+| `GET /actors/{id}` | `actors/detail` | Filmografía ordenada por año, con el personaje |
+| `GET /directors/{id}` | `directors/detail` | Películas ordenadas por año |
+| `GET /lists/{id}` | `lists/detail` | Lista con propietario, descripción y películas por título |
+
+Errores: un id inexistente da **404** (`error/404`), un id que no es un número da **400** (`error/400`), una ruta inventada da 404 y un fallo interno 500 (`error/500`). Las páginas de error no muestran detalles técnicos.
 
 ## Cómo se prueba
 
-En esta entrega no hay pruebas automáticas: **la consola es la batería de pruebas**. Cada comprobación tiene un resultado esperado conocido (tabla anterior).
+No se ha podido automatizar contra MariaDB; se comprueba en el navegador con F12 › Red. La columna *Resultado* se rellena al ejecutar cada prueba.
 
-1. Importa `imdb_dwes_entidades.sql` en phpMyAdmin para partir de una base de datos limpia.
-2. Arranca la aplicación (`ImdbDwesApplication`). La consola ejecuta las diez comprobaciones.
-3. Compara la salida con la tabla anterior. La salida completa de una ejecución está guardada en [`salida-consola.txt`](salida-consola.txt), en la raíz del repositorio.
-4. En phpMyAdmin, comprueba que las tablas intermedias tienen estas filas (si se para y se vuelve a arrancar, las cifras no cambian):
-    
-    
-    | Tabla | Filas |
-    | --- | --- |
-    | `movies_directors` | 41 |
-    | `movies_genres` | 103 |
-    | `roles` | 1.989 |
-5. Comprueba también que `actors`, `directors`, `genres` y `movies` no tienen columnas que no estén en el contrato (un nombre de columna mal escrito no da error: Hibernate añadiría una columna nueva).
+| Dirección | Código | Qué debe verse | Resultado |
+|---|---|---|---|
+| `/` | 200 | 10 películas de *Godfather, The* (9.0) a *Garden State* (8.3); sin *Reservoir Dogs* ni películas sin nota; cada una enlaza a su ficha | |
+| `/movies/207992` | 200 | *Matrix, The*, 1999, 8.5; Action/Sci-Fi/Thriller; Andy & Larry Wachowski enlazados; 36 papeles (Keanu Reeves / Neo…); 3 comentarios: luis (editado), «Usuario dado de baja», ana (con `<b>Imprescindible</b>` visible como texto) | |
+| `/movies/30959` | 200 | *Batman Begins*, 2005, «Sin nota» y sin comentarios | |
+| `/actors/22591` | 200 | Kevin Bacon: 9 películas, de *Animal House* (1978, Chip Diller) a *Mystic River* (2003, Sean Devine) | |
+| `/directors/78273` | 200 | Tarantino: *Reservoir Dogs* (1992), *Pulp Fiction* (1994), *Kill Bill 1* (2003), *Kill Bill 2* (2004) | |
+| `/lists/1` | 200 | «Ciencia ficción» de ana, con descripción y 6 películas por título (de *Aliens* a *Vanilla Sky*) | |
+| `/movies/9999`, `/actors/9999`, `/lists/999`, `/no/existe` | 404 | Página de error propia con cabecera y pie | |
+| `/movies/abc` | 400 | Página de error 400 propia | |
+
+Los pósters de *Braveheart* y *JFK* no cargan: la URL de los datos no responde.
 
 ## Decisiones y limitaciones
 
-### Decisiones de mapeo
+### Decisiones de la Entrega 2
 
-**1. En cada relación muchos a muchos, ¿qué lado es el propietario y por qué?**
-
-- `Movie`–`Director` y `Movie`–`Genre`: el propietario es `Movie`. Tiene los `@ManyToMany` con `@JoinTable` (`movies_directors` y `movies_genres`) y es la única clase que conoce la relación; `Director` y `Genre` no tienen colección de películas. Lo elegí así porque la película es el centro del modelo y el contrato pide esas tablas con `movie_id` y el id del otro lado. Las películas de un director se consultan con `MovieRepository.buscarPorDirector`.
-- `MovieList`–`Movie`: el propietario es `MovieList`, que declara `@JoinTable(name = "movie_lists_movies")` con `list_id` y `movie_id`. La relación es unidireccional, como indica el diagrama.
-
-**2. ¿Por qué `Role` es una clase y no una relación muchos a muchos entre `Actor` y `Movie`?**
-
-Porque la relación tiene un dato propio: el nombre del personaje (`characterName`, columna `role`). Un `@ManyToMany` solo guarda las dos claves ajenas y no puede llevar atributos. Por eso `Role` es una entidad con su propio `id` y dos `@ManyToOne` (`actor` y `movie`). Además lleva la restricción `@UniqueConstraint({"actor_id", "movie_id", "role"})`: el mismo actor no puede tener el mismo papel dos veces en la misma película. El nombre del papel es obligatorio (`nullable = false`), pero se admite vacío, porque hay 19 papeles con el nombre vacío.
-
-**3. ¿Por qué `MovieList` conoce sus películas, pero una película no sabe en qué listas está? ¿Qué ganaría y qué perdería si fuera bidireccional?**
-
-Una lista necesita sus películas para mostrarlas, pero una película no necesita saber en qué listas aparece, y el diagrama la deja unidireccional. Si fuera bidireccional ganaría poder escribir `pelicula.getLists()` y, por ejemplo, en la comprobación 10 no necesitaría `findByMoviesId` para localizar las listas antes de borrar la película. Perdería sencillez: habría que mantener sincronizados los dos lados, `Movie` tendría una colección LAZY más y habría que evitar bucles en `toString`. Para lo que hace esta entrega no compensa.
-
-**4. ¿Qué cascadas has puesto y por qué? ¿Qué ocurre en la comprobación 10 si las quitas?**
-
-En `Movie`, `roles` y `comments` llevan `cascade = CascadeType.ALL` y `orphanRemoval = true`: un papel o un comentario no tienen sentido sin su película, y el enunciado pide que borrar una película borre su reparto y sus comentarios. No hay cascada en los `@ManyToMany` (`directors`, `genres`, `MovieList.movies`): directores, géneros y películas se comparten con otras entidades y no deben borrarse en cadena. Si quito las cascadas, el `delete` de la película en la comprobación 10 falla con `Cannot delete or update a parent row: a foreign key constraint fails`, porque `roles` y `comments` siguen apuntando a ella. La tabla `movie_lists_movies` no la limpia ninguna cascada (el propietario es `MovieList`), por eso en la consola quito la película de sus listas antes de borrarla. Además, como creo el papel y el comentario en la misma transacción, los añado también a `pelicula.getRoles()` y `pelicula.getComments()`, para que la cascada los vea.
-
-**5. ¿Cómo has evitado `LazyInitializationException` en la clase de consola?**
-
-Con `@Transactional` en el método `run()` de `ComprobacionConsola`. Spring lo llama a través de un proxy, así que abre una transacción y la sesión de Hibernate permanece abierta durante toda la consola. Las colecciones LAZY (`genres` y `directors` en la comprobación 1, `MovieList.movies` en la 10) se cargan cuando se recorren. Sin la anotación, cada llamada al repositorio abriría y cerraría su propia sesión y recorrer una colección fallaría. Es una sola transacción para todo, así que si una comprobación lanza una excepción, se deshace todo lo hecho.
-
-**6. ¿Por qué los `id` de `Movie`, `Director`, `Actor` y `Genre` son `Integer`, y los de `User`, `Comment` y `MovieList` pueden ser `Long`?**
-
-Las tablas `movies`, `directors`, `actors` y `genres` ya existen, creadas por el script `imdb_dwes_entidades.sql`, y sus columnas `id` son `int`. Las tablas intermedias y `roles` las crea Hibernate con claves ajenas hacia ellas, y la columna que crea toma el tipo del `id` de la entidad: con `Long` sería `bigint`, MariaDB rechazaría la clave ajena (`int` frente a `bigint`) y la aplicación arrancaría sin integridad referencial. `users`, `comments` y `movie_lists` no existen de antemano: las crea Hibernate a partir de mis entidades, y todas las columnas que apuntan a ellas se crean con el mismo tipo, así que `Long` (`bigint`) es coherente.
+1. **`GET /movies/9999` de principio a fin.** `DispatcherServlet` lo dirige a `MovieController.detail` (`@GetMapping("/{id}")`), que llama a `MovieServiceImpl.buscarPorId`. Esta llama a `movieRepository.findById(9999)`; el resultado viene vacío y el servicio lanza `NoEncontradoException("No existe la película 9999")`. El controlador no la captura: la recoge `ManejadorErrores.noEncontrado` (`@ControllerAdvice`), que pone el mensaje en el modelo y devuelve `error/404` con `@ResponseStatus(NOT_FOUND)`. Quien decide que es un 404 es la capa web (`ManejadorErrores`); el servicio solo dice «no existe».
+2. **DTO y no entidades.** El controlador y la plantilla trabajan con records para no depender de JPA ni de relaciones LAZY, y para no exponer más datos de los necesarios (por ejemplo, la contraseña de `User`). Si se pusiera una `Movie` en el modelo con `open-in-view=false`, la sesión de Hibernate ya estaría cerrada al pintar la plantilla y recorrer `cast` o `comments` daría `LazyInitializationException` (500).
+3. **Dónde se leen reparto y comentarios.** En `MovieServiceImpl.buscarPorId`, dentro de `@Transactional(readOnly = true)`: el reparto con `RoleRepository.findCastByMovie` y los comentarios con `CommentRepository.findByMovieNewestFirst` (ambas con `join fetch`). Al devolver el DTO ya está todo copiado en listas normales, por eso no hay `LazyInitializationException`.
+4. **Interfaz + implementación y repositorios por constructor.** El controlador depende de la interfaz (`MovieService`): se puede cambiar la implementación sin tocarlo, y es más fácil de probar con un servicio falso. Los repositorios llegan por constructor con campos `final`: Spring los inyecta al crear el bean, no pueden quedar sin asignar y no hace falta `@Autowired`.
+5. **El comentario con `<b>`.** Se muestra literalmente como texto (`<b>Imprescindible</b>`) porque `th:text` escapa los caracteres especiales (`&lt;b&gt;`). Con `th:utext` el navegador lo interpretaría como etiqueta y saldría en negrita; peor, cualquier usuario podría guardar un `<script>` que se ejecutaría en el navegador de quien viera el comentario (XSS almacenado).
+6. **Fragmentos.** `fragmentos.html` tiene `cabeza(titulo)` (único con parámetro: el título de la pestaña), `cabecera` (nombre y navegación) y `pie`. Para añadir un enlace «Mis listas» al menú solo habría que cambiar `fragmentos.html` (el fragmento `cabecera`), y si hiciera falta crear su ruta, controlador y plantilla; el resto de plantillas no se tocan.
 
 ### Otras decisiones
 
-- `rating` es `Float` (envoltorio), no `float`, porque dos películas no tienen nota y la columna admite nulos.
-- Las claves se generan con `GenerationType.IDENTITY`, porque las tablas usan `AUTO_INCREMENT`.
-- Las colecciones son `Set`, para que Hibernate cree las tablas intermedias con clave primaria compuesta. El script de relaciones se ejecuta en cada arranque y depende de ella para no duplicar filas.
-- Los enumerados (`Gender` y `UserRole`) se guardan por su nombre (`EnumType.STRING`).
+- Orden y filtros en las consultas de los repositorios, no en Java.
+- Comentarios de usuarios inactivos: se muestra «Usuario dado de baja».
+- Los DTO son `record`; los servicios lanzan `NoEncontradoException` (en el paquete `service`).
+- `spring.jpa.open-in-view=false` y `spring.thymeleaf.cache=false` (desarrollo).
 
 ### Limitaciones
 
-- No hay pruebas automáticas: llegan en la entrega 2. La consola es la única comprobación.
-- El usuario y la contraseña de MariaDB están escritos en `application.properties`. Son los de la base de datos local de prácticas; pasarán a variables de entorno en la entrega 4.
-- La contraseña del usuario de prueba (`prueba`) se guarda en texto plano, porque en esta entrega no hay autenticación.
-- Toda la consola va en una única transacción (decisión de la pregunta 5): un fallo en una comprobación deshace también lo anterior.
+- Solo consulta (GET): no hay alta, edición, login ni búsqueda.
+- La prueba automática `contextLoads` necesita MariaDB arrancada.
+- Los pósters con URL rota no se muestran.
 
 ## Uso de IA
 
-- Resolver dudas sobre el tipo de cada relación JPA, las cascadas y los errores de compilación y de arranque.
-- Redactar el borrador de este README.
+- Apoyo para entender el enunciado, las prácticas guiadas y la estructura por capas.

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: cabeza('Portada')}">
+    <meta charset="UTF-8">
+    <title>Título · imdb_dwes</title>
+</head>
+<body>
+<header th:replace="~{fragmentos :: cabecera}">Menú</header>
+<main>
+    <h1>Las 10 mejor valoradas</h1>
+    <table>
+        <thead>
+        <tr><th>#</th><th>Película</th><th>Año</th><th>Nota</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="movie, estado : ${ranking}">
+            <td th:text="${estado.count}">1</td>
+            <td><a th:href="@{/movies/{id}(id=${movie.id})}" th:text="${movie.name}">Godfather, The</a></td>
+            <td th:text="${movie.year}">1972</td>
+            <td th:text="${movie.rating}">9.0</td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+<footer th:replace="~{fragmentos :: pie}">Pie</footer>
+</body>
+</html>

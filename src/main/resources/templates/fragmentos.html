@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<!--/* Trozos de página que se repiten en todas las vistas. Ningún controlador devuelve este fichero:
+       cada vista coge el fragmento que necesita con th:replace. */-->
+
+<!--/* Cabeza de la página. Recibe el título como parámetro, como un método. */-->
+<head th:fragment="cabeza(titulo)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titulo} + ' · imdb_dwes'">Título · imdb_dwes</title>
+    <link rel="stylesheet" th:href="@{/css/estilos.css}" href="../static/css/estilos.css">
+</head>
+<body>
+<!--/* Cabecera con el nombre de la aplicación y la navegación */-->
+<header th:fragment="cabecera" class="cabecera">
+    <a class="marca" th:href="@{/}">imdb_dwes</a>
+    <nav>
+        <a th:href="@{/}">Portada</a>
+    </nav>
+</header>
+
+<!--/* Pie de página */-->
+<footer th:fragment="pie" class="pie">
+    <p>imdb_dwes · Desarrollo Web en Entorno Servidor</p>
+</footer>
+</body>
+</html>
